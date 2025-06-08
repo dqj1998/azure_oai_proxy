@@ -16,7 +16,7 @@
                 "--port",
                 "8899"
             ],
-            "python": "/Users/example/HDD/AIPrjs/aivenv/bin/python",
+            "python": "/Users/example/HDD/myenv/bin/python",
             "jinja": true
         }
     ]
