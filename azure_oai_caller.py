@@ -34,15 +34,9 @@ def init_ai_caller():
         azure_ad_token_provider=token_provider,
         api_version="2023-12-01-preview")
 
-def generate_response(messages: list, model: str = "gpt-4o", temperature: float=0.7, max_tokens: int=4000, top_p: float=0.95, frequency_penalty: float=0, presence_penalty: float=0, stop: list=None, stream: bool = True):
+def generate_response(messages: list, model: str = "gpt-4o", stream: bool = True):
     response = ai_client.chat.completions.create(model=model,
         messages=messages,
-        temperature=temperature,
-        max_tokens=max_tokens,
-        top_p=top_p,
-        frequency_penalty=frequency_penalty,
-        presence_penalty=presence_penalty,
-        stop=stop,
         stream=stream)
 
     if stream:
@@ -62,7 +56,7 @@ def generate_response(messages: list, model: str = "gpt-4o", temperature: float=
     else:
         return response.choices[0].message.content
 
-def process_message(message: list, chat_id: str = None, model: str="gpt-4o", temperature: float=0.7, stream: bool=True): 
+def process_message(message: list, chat_id: str = None, model: str="gpt-4o", stream: bool=True): 
     """
     Process user message and generate AI response.
     Yields:
@@ -72,15 +66,21 @@ def process_message(message: list, chat_id: str = None, model: str="gpt-4o", tem
     """
     global chat_histories
 
+    # Read LLM_NAME from .env if not provided
+    if model is None or model == "gpt-4o":
+        from dotenv import load_dotenv
+        load_dotenv()
+        env_model = os.getenv("LLM_NAME")
+        if env_model:
+            model = env_model
+
     if not chat_id:
         chat_id = generate_chat_id()
 
     if chat_id not in chat_histories:
         chat_histories[chat_id] = []
 
-    # Removed print statement
     new_history = chat_histories[chat_id].copy()
-
     new_history += message
 
     # Validate and ensure the messages list is properly formatted
@@ -89,7 +89,7 @@ def process_message(message: list, chat_id: str = None, model: str="gpt-4o", tem
             raise ValueError("Each message must include 'role' and 'content' fields.")
 
     full_ai_response_content = ""
-    for chunk in generate_response(new_history, model, temperature, stream=True):
+    for chunk in generate_response(new_history, model, stream=True):
         yield chunk
         # Extract content from the chunk to build full_ai_response_content for history
         if chunk.startswith("data:"):
@@ -102,8 +102,6 @@ def process_message(message: list, chat_id: str = None, model: str="gpt-4o", tem
                         full_ai_response_content += delta
                 except json.JSONDecodeError:
                     pass # Ignore parse errors
-
-    # Removed print statement
 
     # Append AI response to history
     new_history.append({"role": "assistant", "content": full_ai_response_content})

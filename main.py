@@ -16,45 +16,6 @@ app = FastAPI(
     version="1.0.0"
 )
 
-class Message(BaseModel):
-    role: str
-    content: str
-
-class ChatCompletionRequest(BaseModel):
-    messages: list[Message]
-    model: str = "gpt-4o" # Default model
-    # Add other parameters as needed, e.g., temperature, max_tokens, etc.
-    temperature: float = 0.7
-    max_tokens: int = 4000
-    top_p: float = 0.95
-    frequency_penalty: float = 0.0
-    presence_penalty: float = 0.0
-    stop: list[str] | None = None
-    stream: bool = False # Added for streaming support
-
-class ChatCompletionResponseChoiceMessage(BaseModel):
-    role: str
-    content: str
-
-class ChatCompletionResponseChoice(BaseModel):
-    index: int
-    message: ChatCompletionResponseChoiceMessage
-    logprobs: None = None
-    finish_reason: str = "stop"
-
-class ChatCompletionResponseUsage(BaseModel):
-    prompt_tokens: int = 0 # Placeholder, as process_message doesn't return this
-    completion_tokens: int = 0 # Placeholder
-    total_tokens: int = 0 # Placeholder
-
-class ChatCompletionResponse(BaseModel):
-    id: str
-    object: str = "chat.completion"
-    created: int
-    model: str
-    choices: list[ChatCompletionResponseChoice]
-    usage: ChatCompletionResponseUsage
-
 init_ai_caller()
 
 # Enable CORS for testing via docs UI
